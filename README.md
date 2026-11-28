@@ -139,6 +139,8 @@ Apply `sql/schema.sql` to a PostgreSQL database reachable by the GitHub-hosted
 runner. Set the repository's `EIA_API_KEY` and `DATABASE_URL` Actions secrets,
 then run **Refresh hourly demand** manually once to verify the connection.
 On the default branch, the workflow is scheduled at minute 17 of each hour.
+For a one-time historical load, run the workflow manually with both UTC
+dates. Leave both blank for the regular rolling refresh.
 
 Each run keeps its raw JSON and cleaned CSV in a separate directory under
 `data/processed/` so you can inspect the two stages. The database load can be

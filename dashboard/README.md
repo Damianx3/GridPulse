@@ -31,8 +31,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
-The Overview page reads its latest reported demand and recent demand chart
-from PostgreSQL. Demand Patterns uses up to 12 months of the same data. Set
+The Overview page reads its latest reported demand and the 24-hour, 7-day,
+and 30-day demand and ERCOT forecast ranges from PostgreSQL. Demand Patterns
+uses up to 12 months of the same data. Set
 `DATABASE_URL` in the server environment, or set `PGHOST`, `PGPORT`,
 `PGDATABASE`, and `PGUSER` for a local PostgreSQL connection. Apply
 `../sql/schema.sql` and load a batch before opening the dashboard.

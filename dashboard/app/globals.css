@@ -10,10 +10,14 @@
   --muted: #737373;
   --border: #e5e5e5;
 
-  --chart-actual: #171717;
-  --chart-ercot: #2563eb;
-  --chart-gridpulse: #d97706;
-  --chart-baseline: #a3a3a3;
+  --accent: #19734f;
+  --accent-surface: color-mix(in srgb, var(--accent) 7%, var(--card));
+  --accent-border: color-mix(in srgb, var(--accent) 33%, var(--border));
+
+  --chart-actual: var(--accent);
+  --chart-ercot: #7745a2;
+  --chart-gridpulse: #a05416;
+  --chart-baseline: #66707d;
 }
 
 .dark {
@@ -23,6 +27,10 @@
   --card: #111111;
   --muted: #a3a3a3;
   --border: #262626;
+
+  --accent: #d4d4d4;
+  --accent-surface: var(--card);
+  --accent-border: var(--border);
 
   --chart-actual: #fafafa;
   --chart-ercot: #60a5fa;
