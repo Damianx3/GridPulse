@@ -1,5 +1,8 @@
+import argparse
 import json
 import os
+from datetime import date
+from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
@@ -8,6 +11,20 @@ from dotenv import load_dotenv
 # =========================================================
 # CONFIGURATION
 # =========================================================
+
+parser = argparse.ArgumentParser(description="Extract hourly ERCOT records from EIA.")
+parser.add_argument("--start", required=True, type=date.fromisoformat, help="Start date (YYYY-MM-DD, UTC)")
+parser.add_argument("--end", required=True, type=date.fromisoformat, help="End date (YYYY-MM-DD, UTC)")
+parser.add_argument(
+    "--output",
+    required=True,
+    type=Path,
+    help="Path for the extracted JSON batch",
+)
+args = parser.parse_args()
+
+if args.start > args.end:
+    parser.error("--start must be on or before --end")
 
 load_dotenv()
 
@@ -21,9 +38,6 @@ data_url = (
     "https://api.eia.gov/v2/"
     "electricity/rto/region-data/data/"
 )
-
-start_date = "2025-01-01"
-end_date = "2026-09-28"
 
 length = 5000
 offset = 0
@@ -50,11 +64,15 @@ data_params = {
         "DF",
     ],
 
-    "start": start_date,
-    "end": end_date,
+    "start": args.start.isoformat(),
+    "end": args.end.isoformat(),
 
     "length": length,
     "offset": offset,
+    "sort[0][column]": "period",
+    "sort[0][direction]": "asc",
+    "sort[1][column]": "type",
+    "sort[1][direction]": "asc",
 }
 
 
@@ -142,10 +160,8 @@ if len(all_records) != total_records:
 # SAVE RAW DATA
 # =========================================================
 
-output_path = (
-    "data/raw/"
-    "ercot_demand_forecast_raw.json"
-)
+output_path = args.output
+output_path.parent.mkdir(parents=True, exist_ok=True)
 
 
 with open(

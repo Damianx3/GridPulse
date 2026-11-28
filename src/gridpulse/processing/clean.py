@@ -1,14 +1,22 @@
+import argparse
+from pathlib import Path
+
 import pandas as pd
 
+parser = argparse.ArgumentParser(description="Pair raw EIA records by UTC hour.")
+parser.add_argument(
+    "--input", type=Path, default=Path("data/raw/ercot_demand_forecast_raw.json")
+)
+parser.add_argument(
+    "--output", type=Path, default=Path("data/processed/ercot_demand_forecast_clean.csv")
+)
+args = parser.parse_args()
 
 # =========================================================
 # 1. LOAD RAW DATA
 # =========================================================
 
-df = pd.read_json(
-    "data/raw/"
-    "ercot_demand_forecast_raw.json"
-)
+df = pd.read_json(args.input)
 
 
 # =========================================================
@@ -48,6 +56,7 @@ clean_df = clean_df.rename(
     }
 )
 
+clean_df = clean_df.reindex(columns=["demand", "forecast"])
 
 clean_df.columns.name = None
 
@@ -185,10 +194,8 @@ clean_df["timestamp"] = (
 # 8. SAVE PROCESSED DATA
 # =========================================================
 
-output_path = (
-    "data/processed/"
-    "ercot_demand_forecast_clean.csv"
-)
+output_path = args.output
+output_path.parent.mkdir(parents=True, exist_ok=True)
 
 
 clean_df.to_csv(
