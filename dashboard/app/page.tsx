@@ -26,6 +26,8 @@ import {
   DashboardNav,
 } from "../components/dashboard-nav";
 
+import { LatestDemand } from "../components/latest-demand";
+
 import {
   ThemeToggle,
 } from "../components/theme-toggle";
@@ -706,6 +708,8 @@ export default function Home() {
 
 
         <DashboardNav />
+
+        <LatestDemand />
 
 
         {/* RANGE */}
