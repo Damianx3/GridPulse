@@ -133,6 +133,13 @@ For a rolling refresh, run `python src/gridpulse/load_batch.py --recent`.
 It fetches today and the previous two UTC dates so later runs can pick up
 actuals or revisions published after an earlier run.
 
+### Run the refresh on GitHub Actions
+
+Apply `sql/schema.sql` to a PostgreSQL database reachable by the GitHub-hosted
+runner. Set the repository's `EIA_API_KEY` and `DATABASE_URL` Actions secrets,
+then run **Refresh hourly demand** manually once to verify the connection.
+On the default branch, the workflow is scheduled at minute 17 of each hour.
+
 Each run keeps its raw JSON and cleaned CSV in a separate directory under
 `data/processed/` so you can inspect the two stages. The database load can be
 rerun for the same dates, and the dashboard still reads its bundled CSVs.
