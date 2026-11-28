@@ -1,4 +1,5 @@
 import argparse
+import os
 import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -58,12 +59,14 @@ def main():
         cwd=root,
         check=True,
     )
+    load_command = ["psql", "-X", "--no-password", "-f", str(root / "sql/load_hourly_batch.sql")]
+    if database_url := os.environ.get("DATABASE_URL"):
+        load_command.extend(["--dbname", database_url])
+
     with clean.open() as batch_file:
-        subprocess.run(
-            ["psql", "-X", "--no-password", "-f", str(root / "sql/load_hourly_batch.sql")],
-            stdin=batch_file,
-            check=True,
-        )
+        result = subprocess.run(load_command, stdin=batch_file)
+    if result.returncode:
+        raise SystemExit(result.returncode)
 
 
 if __name__ == "__main__":
