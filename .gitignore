@@ -11,3 +11,4 @@ __pycache__/
 
 data/raw/*.json
 data/processed/*.csv
+data/processed/hourly-batch-*/

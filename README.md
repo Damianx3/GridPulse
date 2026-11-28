@@ -118,6 +118,25 @@ GridPulse/
 └── README.md
 ```
 
+## Load an hourly data batch
+
+From the repository root, install the Python requirements, configure `EIA_API_KEY`
+in your environment or local `.env`, and configure the PostgreSQL connection
+using the standard `PGHOST`, `PGDATABASE`, and `PGUSER` variables as needed.
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -f sql/schema.sql
+python src/gridpulse/load_batch.py --start 2026-09-28 --end 2026-09-28
+```
+
+For a rolling refresh, run `python src/gridpulse/load_batch.py --recent`.
+It fetches today and the previous two UTC dates so later runs can pick up
+actuals or revisions published after an earlier run.
+
+Each run keeps its raw JSON and cleaned CSV in a separate directory under
+`data/processed/` so you can inspect the two stages. The database load can be
+rerun for the same dates, and the dashboard still reads its bundled CSVs.
+
 ## Project Progress
 
 - [x] EIA API ingestion
