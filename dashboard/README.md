@@ -31,11 +31,12 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
-The Overview page reads its latest reported demand from PostgreSQL. Set
+The Overview page reads its latest reported demand and recent demand chart
+from PostgreSQL. Demand Patterns uses up to 12 months of the same data. Set
 `DATABASE_URL` in the server environment, or set `PGHOST`, `PGPORT`,
 `PGDATABASE`, and `PGUSER` for a local PostgreSQL connection. Apply
 `../sql/schema.sql` and load a batch before opening the dashboard.
-The historical charts read the bundled CSVs.
+The historical forecast backtest reads the bundled model predictions CSV.
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 

@@ -1,11 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-type Reading = {
-  timestamp: string;
-  demand: number;
-};
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { fetchDemandReadings, type DemandReading } from "../lib/demand-readings";
 
 const texasTime = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago",
@@ -17,27 +14,29 @@ const texasTime = new Intl.DateTimeFormat("en-US", {
 });
 
 export function LatestDemand() {
-  const [reading, setReading] = useState<Reading | null | undefined>(undefined);
+  const [readings, setReadings] = useState<DemandReading[] | null | undefined>(undefined);
+  const reading = readings?.at(-1);
+  const chartRows = readings?.map((row) => ({
+    time: Date.parse(row.timestamp),
+    demand: row.demand,
+  }));
+  const ticks = chartRows?.filter((_, index) => (chartRows.length - 1 - index) % 6 === 0)
+    .map(({ time }) => time);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadReading() {
+    async function loadReadings() {
       try {
-        const response = await fetch("/api/demand/latest", { signal: controller.signal });
-        if (!response.ok) {
-          throw new Error("Latest demand unavailable");
-        }
-        const data: { reading: Reading | null } = await response.json();
-        setReading(data.reading);
+        setReadings(await fetchDemandReadings("24h", controller.signal));
       } catch {
         if (!controller.signal.aborted) {
-          setReading(null);
+          setReadings(null);
         }
       }
     }
 
-    void loadReading();
+    void loadReadings();
     return () => controller.abort();
   }, []);
 
@@ -57,10 +56,38 @@ export function LatestDemand() {
           </>
         ) : (
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            {reading === undefined ? "Loading latest reading…" : "Latest reading unavailable."}
+            {readings === undefined ? "Loading latest reading…" : "Latest reading unavailable."}
           </p>
         )}
       </div>
+      {chartRows && chartRows.length > 1 && (
+        <>
+          <h3 className="mt-5 text-sm font-medium">Demand over the last 24 reported hours</h3>
+          <div className="mt-2 h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartRows} accessibilityLayer>
+                <CartesianGrid stroke="var(--border)" vertical={false} />
+                <XAxis
+                  dataKey="time"
+                  type="number"
+                  domain={["dataMin", "dataMax"]}
+                  ticks={ticks}
+                  tickFormatter={(time) => texasTime.format(time)}
+                  minTickGap={36}
+                  tick={{ fill: "var(--muted)", fontSize: 11 }}
+                />
+                <YAxis
+                  domain={["auto", "auto"]}
+                  tickFormatter={(demand) => `${Math.round(demand / 1000)}k`}
+                  tick={{ fill: "var(--muted)", fontSize: 11 }}
+                />
+                <Tooltip labelFormatter={(time) => texasTime.format(Number(time))} />
+                <Line dataKey="demand" name="Demand (MW)" stroke="var(--chart-actual)" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </>
+      )}
     </section>
   );
 }
