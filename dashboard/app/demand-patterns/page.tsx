@@ -29,16 +29,11 @@ import {
   ThemeToggle,
 } from "../../components/theme-toggle";
 
+import { fetchDemandReadings, type DemandReading } from "../../lib/demand-readings";
+
 
 const TEXAS_TIME_ZONE =
   "America/Chicago";
-
-
-type DemandRow = {
-  timestamp: string;
-  demand: number;
-  forecast: number | null;
-};
 
 
 type DailyRange =
@@ -49,67 +44,6 @@ type DailyRange =
 type MonthlyRange =
   | "6M"
   | "12M";
-
-
-function parseNumber(
-  value: string
-) {
-  if (
-    value.trim() === ""
-  ) {
-    return null;
-  }
-
-  return Number(value);
-}
-
-
-function parseCsv(
-  csv: string
-): DemandRow[] {
-  const lines =
-    csv
-      .trim()
-      .split(/\r?\n/);
-
-  const headers =
-    lines[0].split(",");
-
-  return lines
-    .slice(1)
-    .map((line) => {
-      const values =
-        line.split(",");
-
-      const row =
-        Object.fromEntries(
-          headers.map(
-            (
-              header,
-              index
-            ) => [
-              header,
-              values[index] ?? "",
-            ]
-          )
-        );
-
-      return {
-        timestamp:
-          row.timestamp,
-
-        demand:
-          Number(
-            row.demand
-          ),
-
-        forecast:
-          parseNumber(
-            row.forecast
-          ),
-      };
-    });
-}
 
 
 function average(
@@ -135,23 +69,19 @@ function average(
 }
 
 
-function getDailyRows(
-  rows: DemandRow[],
-  range: DailyRange
-) {
-  const hours = {
-    "7D": 168,
-    "30D": 720,
-  }[range];
+function getHourlyRows(rows: DemandReading[], hours: number) {
+  const latest = rows.at(-1);
+  if (!latest) {
+    return [];
+  }
 
-  return rows.slice(
-    -hours
-  );
+  const cutoff = Date.parse(latest.timestamp) - hours * 60 * 60 * 1000;
+  return rows.filter((row) => Date.parse(row.timestamp) > cutoff);
 }
 
 
 function getMonthlyRows(
-  rows: DemandRow[],
+  rows: DemandReading[],
   range: MonthlyRange
 ) {
   if (
@@ -326,7 +256,7 @@ function formatTexasShort(
 
 
 function formatTexasRange(
-  rows: DemandRow[]
+  rows: DemandReading[]
 ) {
   if (
     rows.length === 0
@@ -376,7 +306,7 @@ export default function DemandPatterns() {
     setRows,
   ] =
     useState<
-      DemandRow[]
+      DemandReading[]
     >([]);
 
 
@@ -410,23 +340,24 @@ export default function DemandPatterns() {
   // ======================================================
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function loadData() {
-      const response =
-        await fetch(
-          "/ercot_demand_forecast_clean.csv"
-        );
-
-      const csv =
-        await response.text();
-
-      setRows(
-        parseCsv(csv)
-      );
-
-      setLoading(false);
+      try {
+        setRows(await fetchDemandReadings("12m", controller.signal));
+      } catch {
+        if (!controller.signal.aborted) {
+          setRows([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
     }
 
-    loadData();
+    void loadData();
+    return () => controller.abort();
   }, []);
 
 
@@ -437,7 +368,7 @@ export default function DemandPatterns() {
   const summaryRows =
     useMemo(
       () =>
-        rows.slice(-720),
+        getHourlyRows(rows, 720),
       [rows]
     );
 
@@ -518,7 +449,7 @@ export default function DemandPatterns() {
   const last24Rows =
     useMemo(
       () =>
-        rows.slice(-24),
+        getHourlyRows(rows, 24),
       [rows]
     );
 
@@ -550,10 +481,7 @@ export default function DemandPatterns() {
   const dailyRows =
     useMemo(
       () =>
-        getDailyRows(
-          rows,
-          dailyRange
-        ),
+        getHourlyRows(rows, dailyRange === "7D" ? 168 : 720),
       [
         rows,
         dailyRange,
@@ -912,6 +840,16 @@ export default function DemandPatterns() {
 
         <DashboardNav />
 
+        {rows.length === 0 ? (
+          <p className="mt-5 text-sm text-neutral-500 dark:text-neutral-400">
+            Recent demand data is unavailable.
+          </p>
+        ) : (
+          <>
+          <p className="mb-4 mt-4 text-sm text-neutral-500 dark:text-neutral-400">
+            Available EIA history · {formatTexasRange(rows)} · Texas time
+          </p>
+
 
         {/* SUMMARY */}
 
@@ -926,7 +864,7 @@ export default function DemandPatterns() {
                 text-neutral-400
               "
             >
-              Latest 30 days
+              Available readings in the latest 30-day window
             </p>
 
 
@@ -949,7 +887,7 @@ export default function DemandPatterns() {
                   ).toLocaleString()
                 }
 
-                description="Latest 30 days"
+                description={formatTexasRange(summaryRows)}
               />
 
 
@@ -1500,7 +1438,7 @@ export default function DemandPatterns() {
             "
           >
             Top hourly observations
-            from the latest 30 days ·
+            in the latest 30-day window ·
             Texas local time
           </p>
 
@@ -1634,6 +1572,9 @@ export default function DemandPatterns() {
           </div>
 
         </section>
+
+          </>
+        )}
 
       </div>
 

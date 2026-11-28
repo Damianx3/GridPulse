@@ -711,6 +711,11 @@ export default function Home() {
 
         <LatestDemand />
 
+        <h2 className="mt-8 text-lg font-semibold">Historical forecast backtest</h2>
+        <p className="mb-4 mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          Model evaluation period · {formatTexasRange(rows)} · Texas time
+        </p>
+
 
         {/* RANGE */}
 

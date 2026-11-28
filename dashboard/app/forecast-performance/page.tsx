@@ -813,6 +813,10 @@ export default function ForecastPerformance() {
 
         <DashboardNav />
 
+        <p className="mb-4 mt-4 text-sm text-neutral-500 dark:text-neutral-400">
+          Historical model backtest · {formatTexasRange(rows)} · Texas time
+        </p>
+
 
         <div
           className="
