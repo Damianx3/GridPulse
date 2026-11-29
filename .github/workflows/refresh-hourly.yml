@@ -52,3 +52,8 @@ jobs:
           else
             python src/gridpulse/load_batch.py --recent
           fi
+
+      - name: Publish the refreshed forecast backtest
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python src/gridpulse/modeling/refresh_backtest.py
