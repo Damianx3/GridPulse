@@ -484,6 +484,7 @@ dashboard_df[
 
 output_path = args.output
 output_path.parent.mkdir(parents=True, exist_ok=True)
+dashboard_df = dashboard_df.astype({"demand": "Int64", "forecast": "Int64"})
 
 
 dashboard_df.to_csv(

@@ -142,6 +142,11 @@ On the default branch, the workflow is scheduled at minute 17 of each hour.
 For a one-time historical load, run the workflow manually with both UTC
 dates. Leave both blank for the regular rolling refresh.
 
+After loading demand, the same job trains the chronological backtest and
+publishes its results to PostgreSQL. Forecast Performance checks that table
+every minute while the page is open. Before the first successful publish,
+the page displays the saved CSV with a snapshot label.
+
 Each run keeps its raw JSON and cleaned CSV in a separate directory under
 `data/processed/` so you can inspect the two stages. The database load can be
 rerun for the same dates, and the dashboard still reads its bundled CSVs.

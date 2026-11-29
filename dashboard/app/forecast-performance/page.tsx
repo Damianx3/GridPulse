@@ -31,6 +31,15 @@ import {
 const TEXAS_TIME_ZONE =
   "America/Chicago";
 
+const backtestTime = new Intl.DateTimeFormat("en-US", {
+  timeZone: TEXAS_TIME_ZONE,
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+});
 
 type ForecastRow = {
   timestamp: string;
@@ -315,36 +324,68 @@ export default function ForecastPerformance() {
       "7D"
     );
 
+  const [usingSnapshot, setUsingSnapshot] = useState(false);
+  const [publishedAt, setPublishedAt] = useState<string | null>(null);
+  const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
+  const lastHour = rows.at(-1)?.timestamp;
 
   useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let firstLoad = true;
 
     async function loadData() {
-
-      const response =
-        await fetch(
-          "/model_predictions.csv"
-        );
-
-
-      const csv =
-        await response.text();
-
-
-      setRows(
-        parseCsv(
-          csv
-        )
-      );
-
-
-      setLoading(
-        false
-      );
+      try {
+        const response = await fetch("/api/forecast/backtest", { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error("Published backtest unavailable");
+        }
+        const csv = await response.text();
+        if (!controller.signal.aborted) {
+          setRows(parseCsv(csv));
+          setUsingSnapshot(false);
+          setPublishedAt(response.headers.get("X-Backtest-Published-At"));
+          const freshness = response.headers.get("X-Backtest-Freshness");
+          setRefreshNotice(
+            freshness === "behind"
+              ? "Backtest is behind the latest reported demand."
+              : freshness === "overdue"
+                ? "Backtest is stale. Last publish was over two hours ago."
+                : null,
+          );
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setRefreshNotice("Latest backtest unavailable. Retrying automatically.");
+        }
+        if (firstLoad && !controller.signal.aborted) {
+          try {
+            const response = await fetch("/model_predictions.csv", { signal: controller.signal });
+            if (response.ok) {
+              const csv = await response.text();
+              if (!controller.signal.aborted) {
+                setRows(parseCsv(csv));
+                setUsingSnapshot(true);
+              }
+            }
+          } catch {
+            // Leave the page available for the next retry.
+          }
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          firstLoad = false;
+          setLoading(false);
+          timer = setTimeout(loadData, 60_000);
+        }
+      }
     }
 
-
-    loadData();
-
+    void loadData();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, []);
 
 
@@ -813,9 +854,22 @@ export default function ForecastPerformance() {
 
         <DashboardNav />
 
-        <p className="mb-4 mt-4 text-sm text-neutral-500 dark:text-neutral-400">
-          Historical model backtest · {formatTexasRange(rows)} · Texas time
-        </p>
+        <div className="mb-4 mt-4 space-y-1 text-sm text-neutral-500 dark:text-neutral-400" aria-live="polite">
+          {lastHour && (
+            <>
+              <p>{usingSnapshot ? "Saved backtest snapshot" : "Historical model backtest"} · {formatTexasRange(rows)} · Texas time</p>
+              <p>
+                Data through <time dateTime={lastHour}>{backtestTime.format(new Date(lastHour))}</time>
+                {publishedAt && (
+                  <> · Last published <time dateTime={publishedAt}>{backtestTime.format(new Date(publishedAt))}</time></>
+                )}
+              </p>
+            </>
+          )}
+          {refreshNotice && (
+            <p className="text-amber-800 dark:text-amber-300">{refreshNotice}</p>
+          )}
+        </div>
 
 
         <div
