@@ -1,3 +1,6 @@
+import argparse
+from pathlib import Path
+
 import pandas as pd
 
 from sklearn.metrics import (
@@ -13,10 +16,16 @@ from xgboost import (
 # 1. LOAD DATA
 # =========================================================
 
-df = pd.read_csv(
-    "data/processed/"
-    "ercot_demand_forecast_clean.csv"
+parser = argparse.ArgumentParser(description="Train and export the chronological GridPulse backtest.")
+parser.add_argument(
+    "--input", type=Path, default=Path("data/processed/ercot_demand_forecast_clean.csv")
 )
+parser.add_argument(
+    "--output", type=Path, default=Path("data/processed/model_predictions.csv")
+)
+args = parser.parse_args()
+
+df = pd.read_csv(args.input)
 
 
 # =========================================================
@@ -59,6 +68,8 @@ print(
     .head()
 )
 
+# Insert empty rows at skipped UTC hours so row shifts still represent elapsed hours.
+df = df.set_index("timestamp").asfreq("h").reset_index()
 
 # =========================================================
 # 4. CREATE TEXAS LOCAL TIME
@@ -110,7 +121,7 @@ df["hour"] = (
 
 df["day_of_week"] = (
     df["timestamp_local"]
-    .dt.dayofweek
+    .dt.day_of_week
 )
 
 
@@ -129,7 +140,7 @@ df["is_weekend"] = (
 # 6. HISTORICAL DEMAND FEATURES
 # =========================================================
 
-# Because the dataset is continuous hourly UTC data:
+# Because the timeline is reindexed to continuous hourly UTC data:
 #
 # shift(24) = demand 24 chronological hours ago
 #
@@ -166,6 +177,7 @@ df["lag_168"] = (
 model_df = (
     df.dropna(
         subset=[
+            "demand",
             "lag_24",
             "lag_48",
             "lag_72",
@@ -470,10 +482,8 @@ dashboard_df[
 )
 
 
-output_path = (
-    "data/processed/"
-    "model_predictions.csv"
-)
+output_path = args.output
+output_path.parent.mkdir(parents=True, exist_ok=True)
 
 
 dashboard_df.to_csv(
