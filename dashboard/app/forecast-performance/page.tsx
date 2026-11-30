@@ -41,6 +41,17 @@ const backtestTime = new Intl.DateTimeFormat("en-US", {
   timeZoneName: "short",
 });
 
+const errorTooltipStyles = {
+  contentStyle: {
+    backgroundColor: "var(--card)",
+    borderColor: "var(--border)",
+    borderRadius: 8,
+    color: "var(--foreground)",
+  },
+  labelStyle: { color: "var(--foreground)", fontWeight: 600 },
+  itemStyle: { color: "var(--foreground)" },
+};
+
 type ForecastRow = {
   timestamp: string;
   demand: number;
@@ -1068,6 +1079,7 @@ export default function ForecastPerformance() {
                 }
 
                 tick={{
+                  fill: "var(--muted)",
                   fontSize:
                     11,
                 }}
@@ -1095,10 +1107,12 @@ export default function ForecastPerformance() {
                       1000
                   )}k`
                 }
+                tick={{ fill: "var(--muted)", fontSize: 11 }}
               />
 
 
               <Tooltip
+                {...errorTooltipStyles}
                 formatter={(
                   value
                 ) =>
@@ -1218,6 +1232,7 @@ export default function ForecastPerformance() {
                 }
 
                 tick={{
+                  fill: "var(--muted)",
                   fontSize:
                     11,
                 }}
@@ -1225,6 +1240,7 @@ export default function ForecastPerformance() {
 
 
               <YAxis
+                tick={{ fill: "var(--muted)", fontSize: 11 }}
                 width={
                   60
                 }
@@ -1240,6 +1256,8 @@ export default function ForecastPerformance() {
 
 
               <Tooltip
+                {...errorTooltipStyles}
+                cursor={{ fill: "var(--border)", opacity: 0.5 }}
                 formatter={(
                   value
                 ) =>

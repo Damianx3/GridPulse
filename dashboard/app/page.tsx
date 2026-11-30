@@ -23,7 +23,7 @@ const rangeHours = { "24H": 24, "7D": 168, "30D": 720 };
 const hourMs = 60 * 60 * 1000;
 const ranges = ["24H", "7D", "30D"] as const;
 const series = [
-  { key: "demand", label: "Actual demand", color: "var(--chart-actual)" },
+  { key: "demand", label: "Actual demand", color: "var(--chart-demand-overview)" },
   { key: "forecast", label: "ERCOT forecast", color: "var(--chart-ercot)" },
 ] as const;
 
@@ -236,7 +236,7 @@ export default function Home() {
                     {peak && visible.demand && (
                       <ReferenceDot
                         x={Date.parse(peak.timestamp)} y={peak.demand} r={4}
-                        fill="var(--chart-actual)" stroke="var(--card)"
+                        fill="var(--chart-demand-overview)" stroke="var(--card)"
                         label={{ value: `Peak ${megawatts.format(peak.demand)} MW`, position: "top", fill: "var(--muted)", fontSize: 11 }}
                       />
                     )}
