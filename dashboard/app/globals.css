@@ -15,9 +15,10 @@
   --accent-border: color-mix(in srgb, var(--accent) 33%, var(--border));
 
   --chart-actual: var(--accent);
-  --chart-ercot: #7745a2;
-  --chart-gridpulse: #a05416;
-  --chart-baseline: #66707d;
+  --chart-demand-overview: #17649a;
+  --chart-ercot: #b64e00;
+  --chart-gridpulse: var(--chart-demand-overview);
+  --chart-baseline: #6b7280;
 }
 
 .dark {
@@ -33,6 +34,7 @@
   --accent-border: var(--border);
 
   --chart-actual: #fafafa;
+  --chart-demand-overview: var(--chart-actual);
   --chart-ercot: #60a5fa;
   --chart-gridpulse: #f59e0b;
   --chart-baseline: #737373;
