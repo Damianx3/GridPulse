@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Download, Zap } from "lucide-react";
 import {
   CartesianGrid,
@@ -17,7 +17,7 @@ import {
 import { DashboardNav } from "../components/dashboard-nav";
 import { LatestDemand } from "../components/latest-demand";
 import { ThemeToggle } from "../components/theme-toggle";
-import { fetchDemandReadings, type DemandReading } from "../lib/demand-readings";
+import { useDemandReadings, type DemandReading } from "../lib/demand-readings";
 
 const rangeHours = { "24H": 24, "7D": 168, "30D": 720 };
 const hourMs = 60 * 60 * 1000;
@@ -68,33 +68,11 @@ function rangeData(readings: DemandReading[], range: Range) {
 }
 
 export default function Home() {
-  const [readings, setReadings] = useState<DemandReading[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { readings, loading } = useDemandReadings("30d", 60_000);
   const [range, setRange] = useState<Range>("7D");
   const [visible, setVisible] = useState({ demand: true, forecast: true });
   const { rows, points, ticks, peak } = useMemo(() => rangeData(readings, range), [readings, range]);
   const latest = readings.at(-1);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function load() {
-      try {
-        setReadings(await fetchDemandReadings("30d", controller.signal));
-      } catch {
-        if (!controller.signal.aborted) {
-          setReadings([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void load();
-    return () => controller.abort();
-  }, []);
 
   const selectedPeriod = latest && rows.length > 0
     ? texasDate.formatRange(new Date(rows[0].timestamp), new Date(latest.timestamp))

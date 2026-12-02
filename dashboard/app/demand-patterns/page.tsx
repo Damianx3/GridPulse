@@ -2,7 +2,6 @@
 
 import {
   ReactNode,
-  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -29,7 +28,7 @@ import {
   ThemeToggle,
 } from "../../components/theme-toggle";
 
-import { fetchDemandReadings, type DemandReading } from "../../lib/demand-readings";
+import { useDemandReadings, type DemandReading } from "../../lib/demand-readings";
 
 
 const TEXAS_TIME_ZONE =
@@ -301,20 +300,7 @@ function formatTexasRange(
 
 
 export default function DemandPatterns() {
-  const [
-    rows,
-    setRows,
-  ] =
-    useState<
-      DemandReading[]
-    >([]);
-
-
-  const [
-    loading,
-    setLoading,
-  ] =
-    useState(true);
+  const { readings: rows, loading } = useDemandReadings("12m", 60 * 60_000);
 
 
   const [
@@ -333,32 +319,6 @@ export default function DemandPatterns() {
     useState<MonthlyRange>(
       "12M"
     );
-
-
-  // ======================================================
-  // LOAD DATA
-  // ======================================================
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadData() {
-      try {
-        setRows(await fetchDemandReadings("12m", controller.signal));
-      } catch {
-        if (!controller.signal.aborted) {
-          setRows([]);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadData();
-    return () => controller.abort();
-  }, []);
 
 
   // ======================================================
