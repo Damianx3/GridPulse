@@ -64,8 +64,9 @@ data_params = {
         "DF",
     ],
 
-    "start": args.start.isoformat(),
-    "end": args.end.isoformat(),
+    # EIA hourly bounds include the hour. Include the entire requested UTC date.
+    "start": f"{args.start.isoformat()}T00",
+    "end": f"{args.end.isoformat()}T23",
 
     "length": length,
     "offset": offset,
